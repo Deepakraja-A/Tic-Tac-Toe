@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:          #f7f6f1;
+  --bg2:         #eeeee6;
+  --surface:     #ffffff;
+  --olive-deep:  #4a5240;
+  --olive:       #6b7455;
+  --olive-mid:   #8a9468;
+  --olive-light: #b5bc98;
+  --olive-pale:  #d8ddc8;
+  --olive-mist:  #edf0e4;
+  --cream:       #fdfcf7;
+  --text:        #2c3020;
+  --text-mid:    #5a6148;
+  --text-soft:   #8a9168;
+  --x-color:     #4a5240;
+  --o-color:     #8a9468;
+  --win-color:   #c8a84b;
+  --shadow-sm:   0 2px 8px rgba(74,82,64,0.08);
+  --shadow-md:   0 8px 24px rgba(74,82,64,0.12);
+  --shadow-lg:   0 20px 48px rgba(74,82,64,0.16);
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 24px;
+}
+
+body {
+  font-family: 'Jost', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  position: relative;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: -120px; right: -120px;
+  width: 420px; height: 420px;
+  background: radial-gradient(circle, rgba(138,148,104,0.18) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  bottom: -100px; left: -100px;
+  width: 360px; height: 360px;
+  background: radial-gradient(circle, rgba(181,188,152,0.2) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.bg-pattern {
+  position: fixed;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(74,82,64,0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 400px;
+  animation: fadeUp 0.6s ease both;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* HEADER */
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+
+.brand-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.85rem;
+  font-weight: 900;
+  color: var(--olive-deep);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.brand-sub {
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+  margin-top: 5px;
+}
+
+.icon-btn {
+  width: 36px; height: 36px;
+  background: var(--surface);
+  border: 1.5px solid var(--olive-pale);
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem;
+  color: var(--text-soft);
+  transition: all 0.25s;
+  box-shadow: var(--shadow-sm);
+  margin-top: 4px;
+}
+
+.icon-btn:hover {
+  border-color: var(--olive-mid);
+  color: var(--olive-deep);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+/* MODE RAIL */
+.mode-rail {
+  display: flex;
+  background: var(--surface);
+  border: 1.5px solid var(--olive-pale);
+  border-radius: 100px;
+  padding: 4px;
+  gap: 4px;
+  margin-bottom: 22px;
+  box-shadow: var(--shadow-sm);
+}
+
+.mode-btn {
+  flex: 1;
+  padding: 9px 14px;
+  border: none;
+  background: transparent;
+  border-radius: 100px;
+  cursor: pointer;
+  font-family: 'Jost', sans-serif;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-soft);
+  transition: all 0.25s;
+}
+
+.mode-btn.active {
+  background: var(--olive-deep);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(74,82,64,0.3);
+}
+
+/* SCOREBOARD */
+.scoreboard {
+  display: grid;
+  grid-template-columns: 1fr 44px 1fr;
+  gap: 10px;
+  margin-bottom: 18px;
+  align-items: center;
+}
+
+.score-card {
+  background: var(--surface);
+  border: 1.5px solid var(--olive-pale);
+  border-radius: var(--r-md);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+.score-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: transparent;
+  transition: background 0.3s;
+  border-radius: 3px 3px 0 0;
+}
+
+.score-card.active::before { background: var(--olive); }
+.score-card.active {
+  border-color: var(--olive-light);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.score-card:last-child { text-align: right; }
+
+.s-label {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+  margin-bottom: 4px;
+}
+
+.s-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-mid);
+  margin-bottom: 4px;
+}
+
+.s-score {
+  font-family: 'Playfair Display', serif;
+  font-size: 2.2rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--olive-deep);
+  letter-spacing: -0.04em;
+}
+
+.vs-circle {
+  width: 44px; height: 44px;
+  background: var(--olive-mist);
+  border: 1.5px solid var(--olive-pale);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-soft);
+  text-transform: uppercase;
+}
+
+/* STATUS BAR */
+.status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--surface);
+  border: 1.5px solid var(--olive-pale);
+  border-radius: 100px;
+  padding: 10px 22px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.35s;
+}
+
+.status-bar.win-state {
+  background: var(--olive-deep);
+  border-color: var(--olive-deep);
+}
+
+.status-bar.win-state .status-text { color: #fff; }
+
+.status-icon {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--olive-light);
+  transition: all 0.3s;
+  flex-shrink: 0;
+}
+
+.status-icon.x-dot { background: var(--olive-deep); box-shadow: 0 0 8px rgba(74,82,64,0.35); }
+.status-icon.o-dot { background: var(--olive-mid); box-shadow: 0 0 8px rgba(138,148,104,0.45); }
+.status-icon.win-dot { background: var(--win-color); animation: dotPulse 1s ease infinite; }
+.status-icon.draw-dot { background: var(--olive-light); }
+
+@keyframes dotPulse {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(1.6); }
+}
+
+.status-text {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--text-mid);
+  transition: color 0.3s;
+}
+
+/* BOARD */
+.board-wrap {
+  background: var(--surface);
+  border: 1.5px solid var(--olive-pale);
+  border-radius: var(--r-lg);
+  padding: 16px;
+  box-shadow: var(--shadow-md);
+  margin-bottom: 16px;
+  position: relative;
+}
+
+.board-wrap::before {
+  content: '✦';
+  position: absolute;
+  top: 12px; right: 16px;
+  font-size: 0.55rem;
+  color: var(--olive-pale);
+  letter-spacing: 4px;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.cell {
+  aspect-ratio: 1/1;
+  background: var(--bg);
+  border: 1.5px solid var(--olive-pale);
+  border-radius: var(--r-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Playfair Display', serif;
+  font-size: 2.2rem;
+  font-weight: 900;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+  color: transparent;
+  user-select: none;
+  position: relative;
+  overflow: hidden;
+}
+
+.cell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.6) 0%, transparent 55%);
+  opacity: 0;
+  transition: opacity 0.2s;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.cell:hover:not(.taken) {
+  border-color: var(--olive-light);
+  background: var(--olive-mist);
+  transform: scale(1.04);
+  box-shadow: var(--shadow-sm);
+}
+
+.cell:hover:not(.taken)::after { opacity: 1; }
+.cell.taken { cursor: default; }
+
+.cell.x-cell {
+  color: var(--olive-deep);
+  background: var(--olive-mist);
+  border-color: var(--olive-light);
+  animation: cellPop 0.35s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+.cell.o-cell {
+  color: var(--olive-mid);
+  background: #f4f5ee;
+  border-color: var(--olive-pale);
+  animation: cellPop 0.35s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+@keyframes cellPop {
+  0% { transform: scale(0.5) rotate(-8deg); opacity: 0; }
+  70% { transform: scale(1.08) rotate(2deg); }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.cell.win-cell {
+  color: #fff !important;
+  background: var(--olive-deep) !important;
+  border-color: var(--olive-deep) !important;
+  box-shadow: 0 6px 20px rgba(74,82,64,0.35) !important;
+  animation: winPulse 1.2s ease infinite alternate;
+}
+
+@keyframes winPulse {
+  from { box-shadow: 0 4px 16px rgba(74,82,64,0.3); transform: scale(1); }
+  to { box-shadow: 0 10px 28px rgba(74,82,64,0.5); transform: scale(1.06); }
+}
+
+/* ACTIONS */
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.btn {
+  padding: 13px 16px;
+  border-radius: var(--r-sm);
+  font-family: 'Jost', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: all 0.25s;
+  border: 1.5px solid transparent;
+}
+
+.btn-outline {
+  background: var(--surface);
+  border-color: var(--olive-pale);
+  color: var(--text-mid);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-outline:hover {
+  border-color: var(--olive-light);
+  color: var(--olive-deep);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-solid {
+  background: var(--olive-deep);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(74,82,64,0.28);
+}
+
+.btn-solid:hover {
+  background: var(--olive);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(74,82,64,0.38);
+}
+
+/* HISTORY */
+.history-wrap {
+  background: var(--surface);
+  border: 1.5px solid var(--olive-pale);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  display: none;
+}
+
+.history-wrap.has-items { display: block; animation: fadeUp 0.4s ease; }
+
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--olive-pale);
+  background: var(--olive-mist);
+}
+
+.history-title {
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.history-list { max-height: 110px; overflow-y: auto; }
+
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  border-bottom: 1px solid rgba(181,188,152,0.2);
+  transition: background 0.15s;
+}
+
+.history-item:last-child { border-bottom: none; }
+.history-item:hover { background: var(--bg); }
+
+.h-time {
+  font-size: 0.68rem;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.h-result {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.h-result.x { color: var(--olive-deep); }
+.h-result.o { color: var(--olive-mid); }
+.h-result.draw { color: var(--olive-light); }
+
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--olive-pale); border-radius: 4px; }
+
+@media (max-width: 380px) {
+  .cell { font-size: 1.8rem; }
+  .brand-title { font-size: 1.5rem; }
+}
+</style>
+</head>
+
+<body>
+<div class="bg-pattern"></div>
+<div class="app">
+
+  <div class="header">
+    <div class="brand">
+      <div class="brand-title">Tic Tac Toe</div>
+      <div class="brand-sub">Classic Strategy Game</div>
+    </div>
+    <button class="icon-btn" title="Reset everything" onclick="clearAll()">↺</button>
+  </div>
+
+  <div class="mode-rail">
+    <button class="mode-btn active" id="modeAI"  onclick="setMode(true)">🤖 vs AI</button>
+    <button class="mode-btn"        id="modePVP" onclick="setMode(false)">👥 Two Players</button>
+  </div>
+
+  <div class="scoreboard">
+    <div class="score-card" id="cardX">
+      <div class="s-label">Player</div>
+      <div class="s-name">X</div>
+      <div class="s-score" id="scoreX">0</div>
+    </div>
+    <div class="vs-circle">vs</div>
+    <div class="score-card" id="cardO">
+      <div class="s-label">Opponent</div>
+      <div class="s-name" id="oName">AI</div>
+      <div class="s-score" id="scoreO">0</div>
+    </div>
+  </div>
+
+  <div class="status-bar" id="statusBar">
+    <div class="status-icon x-dot" id="statusDot"></div>
+    <span class="status-text" id="statusText">Player X's Turn</span>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board" id="board"></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-outline" onclick="clearAll()">Reset Scores</button>
+    <button class="btn btn-solid"   onclick="resetGame()">New Game</button>
+  </div>
+
+  <div class="history-wrap" id="historyWrap">
+    <div class="history-header">
+      <span class="history-title">Recent Games</span>
+      <span class="h-time" id="gameCount"></span>
+    </div>
+    <div class="history-list" id="history"></div>
+  </div>
+
+</div>
+
+<script>
+const boardEl     = document.getElementById('board');
+const statusBar   = document.getElementById('statusBar');
+const statusDot   = document.getElementById('statusDot');
+const statusText  = document.getElementById('statusText');
+const scoreXEl    = document.getElementById('scoreX');
+const scoreOEl    = document.getElementById('scoreO');
+const cardX       = document.getElementById('cardX');
+const cardO       = document.getElementById('cardO');
+const historyEl   = document.getElementById('history');
+const historyWrap = document.getElementById('historyWrap');
+const oNameEl     = document.getElementById('oName');
+const gameCountEl = document.getElementById('gameCount');
+
+let board = Array(9).fill('');
+let currentPlayer = 'X';
+let gameActive = true;
+let vsAI = true;
+let gameTotal = 0;
+let scores = JSON.parse(localStorage.getItem('ttt_olive_v2')) || { X: 0, O: 0 };
+
+const WIN_PATTERNS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+updateScoreDisplay();
+renderBoard();
+
+function renderBoard() {
+  boardEl.innerHTML = '';
+  board.forEach((val, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (val ? ' taken' : '') + (val==='X' ? ' x-cell' : val==='O' ? ' o-cell' : '');
+    cell.textContent = val;
+    if (!val && gameActive) cell.onclick = () => handleClick(i);
+    boardEl.appendChild(cell);
+  });
+  updateActiveCard();
+}
+
+function handleClick(i) {
+  if (board[i] || !gameActive) return;
+  board[i] = currentPlayer;
+  renderBoard();
+  if (resolveGame()) return;
+  currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+  updateStatus();
+  if (vsAI && currentPlayer === 'O' && gameActive) {
+    disableBoard();
+    setTimeout(aiMove, 450);
+  }
+}
+
+function disableBoard() {
+  boardEl.querySelectorAll('.cell:not(.taken)').forEach(c => c.onclick = null);
+}
+
+function aiMove() {
+  const move = minimax([...board], 'O').index;
+  if (move === undefined) return;
+  board[move] = 'O';
+  renderBoard();
+  if (resolveGame()) return;
+  currentPlayer = 'X';
+  updateStatus();
+}
+
+function minimax(b, player) {
+  const empty = b.reduce((a,v,i) => v===''?[...a,i]:a, []);
+  if (checkWinner(b,'X')) return { score: -10 };
+  if (checkWinner(b,'O')) return { score: 10 };
+  if (!empty.length)       return { score: 0 };
+  const moves = empty.map(i => {
+    b[i] = player;
+    const r = minimax(b, player==='O'?'X':'O');
+    b[i] = '';
+    return { index: i, score: r.score };
+  });
+  return player==='O'
+    ? moves.reduce((best,m) => m.score > best.score ? m : best)
+    : moves.reduce((best,m) => m.score < best.score ? m : best);
+}
+
+function checkWinner(b, p) {
+  return WIN_PATTERNS.some(pat => pat.every(i => b[i]===p));
+}
+
+function resolveGame() {
+  for (const pat of WIN_PATTERNS) {
+    if (pat.every(i => board[i]===currentPlayer)) {
+      gameActive = false;
+      pat.forEach(i => {
+        const cells = boardEl.querySelectorAll('.cell');
+        cells[i].classList.add('win-cell');
+        cells[i].onclick = null;
+      });
+      scores[currentPlayer]++;
+      saveScores();
+      const label = vsAI && currentPlayer==='O' ? 'AI Wins! 🌿' : `Player ${currentPlayer} Wins! 🎉`;
+      addHistory(currentPlayer, 'won');
+      statusBar.className = 'status-bar win-state';
+      statusDot.className = 'status-icon win-dot';
+      statusText.textContent = label;
+      return true;
+    }
+  }
+  if (!board.includes('')) {
+    gameActive = false;
+    addHistory(null, 'draw');
+    statusBar.className = 'status-bar';
+    statusDot.className = 'status-icon draw-dot';
+    statusText.textContent = "It's a Draw!";
+    return true;
+  }
+  return false;
+}
+
+function updateStatus() {
+  statusBar.className = 'status-bar';
+  statusDot.className = 'status-icon ' + (currentPlayer==='X' ? 'x-dot' : 'o-dot');
+  statusText.textContent = vsAI && currentPlayer==='O' ? 'AI is thinking…' : `Player ${currentPlayer}'s Turn`;
+}
+
+function updateActiveCard() {
+  cardX.className = 'score-card' + (currentPlayer==='X' && gameActive ? ' active' : '');
+  cardO.className = 'score-card' + (currentPlayer==='O' && gameActive ? ' active' : '');
+}
+
+function updateScoreDisplay() {
+  scoreXEl.textContent = scores.X;
+  scoreOEl.textContent = scores.O;
+}
+
+function saveScores() {
+  localStorage.setItem('ttt_olive_v2', JSON.stringify(scores));
+  updateScoreDisplay();
+}
+
+function resetGame() {
+  board = Array(9).fill('');
+  currentPlayer = 'X';
+  gameActive = true;
+  updateStatus();
+  renderBoard();
+}
+
+function setMode(ai) {
+  vsAI = ai;
+  document.getElementById('modeAI').className  = 'mode-btn' + (ai  ? ' active' : '');
+  document.getElementById('modePVP').className = 'mode-btn' + (!ai ? ' active' : '');
+  oNameEl.textContent = ai ? 'AI' : 'Player O';
+  resetGame();
+}
+
+function clearAll() {
+  scores = { X: 0, O: 0 };
+  saveScores();
+  historyEl.innerHTML = '';
+  historyWrap.className = 'history-wrap';
+  gameTotal = 0;
+  gameCountEl.textContent = '';
+  resetGame();
+}
+
+function addHistory(player, result) {
+  gameTotal++;
+  gameCountEl.textContent = gameTotal + (gameTotal===1 ? ' game' : ' games');
+  historyWrap.className = 'history-wrap has-items';
+  const item = document.createElement('div');
+  item.className = 'history-item';
+  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const res  = result==='draw' ? 'Draw' : (vsAI && player==='O' ? 'AI Won' : `Player ${player} Won`);
+  const cls  = result==='draw' ? 'draw' : player.toLowerCase();
+  item.innerHTML = `<span class="h-time">${time}</span><span class="h-result ${cls}">${res}</span>`;
+  historyEl.prepend(item);
+}
+</script>
+</body>
+</html>
